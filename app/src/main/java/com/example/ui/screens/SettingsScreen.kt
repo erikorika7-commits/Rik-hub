@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.AppPreferences
 import com.example.data.ThemeMode
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -252,7 +253,7 @@ fun SettingsScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "CloneGrid v1.0 • Build 1",
+                            text = "CloneGrid v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

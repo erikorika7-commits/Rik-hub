@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Settings
@@ -55,15 +57,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
 import com.example.data.CloneInstanceEntity
+import androidx.compose.ui.platform.LocalContext
 import com.example.ui.screens.CloneEditorSheet
 import com.example.ui.screens.CloudScreen
 import com.example.ui.screens.ContainerScreen
 import com.example.ui.screens.GridScreen
+import com.example.ui.screens.OpsAiScreen
 import com.example.ui.screens.RecoveryScreen
 import com.example.ui.screens.SettingsScreen
 
 private const val ROUTE_GRID = "grid"
 private const val ROUTE_RECOVERY = "recovery"
+private const val ROUTE_AI = "ai"
 private const val ROUTE_CLOUD = "cloud"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_CONTAINER = "container/{cloneId}"
@@ -78,6 +83,7 @@ private data class NavTab(
 private val TopTabs = listOf(
     NavTab(ROUTE_GRID, R.string.nav_grid, Icons.Rounded.GridView, Icons.Outlined.GridView),
     NavTab(ROUTE_RECOVERY, R.string.nav_recovery, Icons.Rounded.Shield, Icons.Outlined.Shield),
+    NavTab(ROUTE_AI, R.string.nav_ai, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     NavTab(ROUTE_CLOUD, R.string.nav_cloud, Icons.Rounded.Cloud, Icons.Outlined.Cloud),
     NavTab(ROUTE_SETTINGS, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
@@ -99,6 +105,13 @@ fun CloneGridApp(viewModel: MainViewModel) {
     val vaultSizeKb by viewModel.vaultSizeKb.collectAsStateWithLifecycle()
     val pingingHostIds by viewModel.pingingHostIds.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
+    val fleetBriefState by viewModel.fleetBriefState.collectAsStateWithLifecycle()
+    val tuningState by viewModel.tuningState.collectAsStateWithLifecycle()
+    val snapshotInsightState by viewModel.snapshotInsightState.collectAsStateWithLifecycle()
+    val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
+    val isChatBusy by viewModel.isChatBusy.collectAsStateWithLifecycle()
+    val chatError by viewModel.chatError.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     val snackbarHostState = remember { SnackbarHostState() }
     var editorVisible by remember { mutableStateOf(false) }
@@ -274,6 +287,24 @@ fun CloneGridApp(viewModel: MainViewModel) {
                                 onRunSweep = viewModel::runManualHealthSweep,
                                 onInjectFault = viewModel::triggerDiagnosticFault,
                                 onClearLogs = viewModel::clearRecoveryLogs
+                            )
+                        }
+
+                        composable(ROUTE_AI) {
+                            OpsAiScreen(
+                                clones = clones,
+                                fleetBriefState = fleetBriefState,
+                                tuningState = tuningState,
+                                snapshotInsightState = snapshotInsightState,
+                                chatMessages = chatMessages,
+                                isChatBusy = isChatBusy,
+                                chatError = chatError,
+                                onGenerateBrief = viewModel::generateFleetBrief,
+                                onGenerateTuning = viewModel::generateRecoveryTuningPlan,
+                                onApplyTuning = viewModel::applyTuningPlan,
+                                onInspectSnapshot = { clone -> viewModel.inspectCloneSnapshot(context, clone) },
+                                onSendMessage = viewModel::sendChatMessage,
+                                onClearChat = viewModel::clearChat
                             )
                         }
 

@@ -21,6 +21,7 @@ class AppContainer(context: Context) {
     val deviceMetricsProvider = DeviceMetricsProvider(appContext)
     val isolationManager = ContainerIsolationManager(appContext)
     val cloudHostPinger = CloudHostPinger()
+    val geminiOpsAssistant = com.example.engine.GeminiOpsAssistant()
     val watchdogEngine = WatchdogEngine(
         cloneDao = database.cloneDao(),
         recoveryEventDao = database.recoveryEventDao(),
