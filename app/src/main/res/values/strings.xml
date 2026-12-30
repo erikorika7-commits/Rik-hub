@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">CloneGrid</string>
+    <string name="nav_grid">Grid</string>
+    <string name="nav_recovery">Recovery</string>
+    <string name="nav_cloud">Cloud</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_new_clone">New clone</string>
+    <string name="action_start_all">Start all</string>
+    <string name="action_pause_all">Pause all</string>
+    <string name="action_health_sweep">Health sweep</string>
+    <string name="action_launch">Launch</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ping">Ping</string>
+    <string name="action_recover_now">Recover</string>
+    <string name="status_running">Running</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_frozen">Frozen</string>
+    <string name="status_white_screen">White screen</string>
+    <string name="status_crashed">Crashed</string>
+    <string name="status_recovering">Recovering</string>
+    <string name="empty_clones_title">No active clone containers</string>
+    <string name="empty_clones_body">Create an isolated instance to monitor live thumbnails, run web or sandbox sessions, and protect uptime with auto-recovery.</string>
+    <string name="cloud_local_disclaimer">Clones run on this device until you connect a compatible remote cloud Android host URL (e.g., Redroid or container gateway API).</string>
+</resources>

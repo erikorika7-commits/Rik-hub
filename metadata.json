@@ -1,0 +1,6 @@
+{
+  "name": "CloneGrid",
+  "description": "Multi-instance container manager with live thumbnail grid, automated freeze/white-screen/crash recovery watchdog, and configurable cloud Android host monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

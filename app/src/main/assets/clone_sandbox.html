@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>CloneGrid Container</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0B0F14;
+    color: #E6EDF3;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+  }
+  .card {
+    background: rgba(17, 23, 32, 0.84);
+    border: 1px solid rgba(46, 229, 157, 0.25);
+    border-radius: 16px;
+    padding: 14px 16px;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #F0F6FC;
+  }
+  .sub {
+    font-size: 12px;
+    color: #8B9BB4;
+    margin-top: 2px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(46, 229, 157, 0.16);
+    color: #2EE59D;
+    border: 1px solid rgba(46, 229, 157, 0.4);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .stat {
+    background: rgba(11, 15, 20, 0.72);
+    border: 1px solid rgba(42, 54, 72, 0.85);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: #2EE59D;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-val.cyan { color: #38BDF8; }
+  .stat-val.amber { color: #FBBF24; }
+  .stat-lbl {
+    font-size: 10px;
+    color: #8B9BB4;
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  button {
+    flex: 1;
+    min-height: 48px;
+    border: 1px solid rgba(46, 229, 157, 0.45);
+    border-radius: 12px;
+    background: rgba(46, 229, 157, 0.15);
+    color: #2EE59D;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button.secondary {
+    border-color: rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.12);
+    color: #38BDF8;
+  }
+  #white-overlay {
+    position: fixed;
+    inset: 0;
+    background: #FFFFFF;
+    display: none;
+    z-index: 999;
+  }
+  #log-box {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #9FB0C7;
+    max-height: 68px;
+    overflow: hidden;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="white-overlay"></div>
+<div id="hud">
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="title" id="clone-name">Clone 0</div>
+        <div class="sub" id="account-tag">Isolated sandbox profile</div>
+      </div>
+      <div class="badge" id="state-badge">ACTIVE</div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="xp-val">0</div>
+        <div class="stat-lbl">Cycles</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val cyan" id="loot-val">0</div>
+        <div class="stat-lbl">Shards</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val amber" id="fps-val">60</div>
+        <div class="stat-lbl">FPS</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span class="sub" id="vault-id">vault: local-isolated</span>
+      <span class="sub" id="hb-time">hb: 0s</span>
+    </div>
+    <div id="log-box">Initializing isolated container storage...</div>
+    <div class="btns">
+      <button onclick="collectBurst()">Collect Shards</button>
+      <button class="secondary" onclick="toggleBoost()" id="boost-btn">Boost 2x</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const cloneId = params.get('id') || 'clone-0';
+  const cloneName = params.get('name') || 'Clone 0';
+  const accountLabel = params.get('account') || 'Isolated session';
+  const themeArt = params.get('art') || 'rpg';
+  const storageKey = 'clonegrid_vault_' + cloneId;
+
+  document.getElementById('clone-name').textContent = cloneName;
+  document.getElementById('account-tag').textContent = accountLabel;
+  document.getElementById('vault-id').textContent = 'vault: ' + cloneId.slice(0, 14);
+
+  let state = { cycles: 120, shards: 48, boost: 1, logs: [] };
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) state = Object.assign(state, JSON.parse(saved));
+  } catch (e) {}
+
+  let frozen = false;
+  let whiteScreen = false;
+  let lastFrameTime = performance.now();
+  let frameCount = 0;
+  let currentFps = 60;
+  let tickAccum = 0;
+  let hbAccum = 0;
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const particles = [];
+  for (let i = 0; i < 42; i++) {
+    particles.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.5 + Math.random() * 3.5,
+      s: 0.015 + Math.random() * 0.045,
+      c: i % 3 === 0 ? '#38BDF8' : (i % 5 === 0 ? '#FBBF24' : '#2EE59D')
+    });
+  }
+
+  function resize() {
+    canvas.width = window.innerWidth * window.devicePixelRatio;
+    canvas.height = window.innerHeight * window.devicePixelRatio;
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function addLog(msg) {
+    const now = new Date();
+    const ts = now.toTimeString().slice(0, 8);
+    state.logs.unshift('[' + ts + '] ' + msg);
+    state.logs = state.logs.slice(0, 4);
+    document.getElementById('log-box').innerHTML = state.logs.join('<br/>');
+  }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function renderUI() {
+    document.getElementById('xp-val').textContent = state.cycles.toLocaleString();
+    document.getElementById('loot-val').textContent = state.shards.toLocaleString();
+    document.getElementById('fps-val').textContent = frozen ? '0' : String(currentFps);
+    document.getElementById('boost-btn').textContent = state.boost > 1 ? 'Boost ON (2x)' : 'Boost 2x';
+  }
+
+  function collectBurst() {
+    if (frozen || whiteScreen) return;
+    const gain = 15 * state.boost;
+    state.shards += gain;
+    state.cycles += 5 * state.boost;
+    addLog('Collected +' + gain + ' shards in isolated vault');
+    persist();
+    renderUI();
+    notifyHeartbeat();
+  }
+
+  function toggleBoost() {
+    if (frozen || whiteScreen) return;
+    state.boost = state.boost > 1 ? 1 : 2;
+    addLog(state.boost > 1 ? '2x farm cadence enabled' : 'Standard cadence restored');
+    persist();
+    renderUI();
+  }
+
+  function notifyHeartbeat() {
+    if (frozen || whiteScreen) return;
+    if (window.AndroidBridge && typeof window.AndroidBridge.onHeartbeat === 'function') {
+      window.AndroidBridge.onHeartbeat(state.cycles, state.shards, currentFps);
+    }
+  }
+
+  window.triggerFreeze = function() {
+    frozen = true;
+    document.getElementById('state-badge').textContent = 'FROZEN';
+    document.getElementById('state-badge').style.color = '#FBBF24';
+    document.getElementById('state-badge').style.borderColor = '#FBBF24';
+    document.getElementById('fps-val').textContent = '0';
+    addLog('Render loop stalled (awaiting watchdog recovery)');
+  };
+
+  window.triggerWhiteScreen = function() {
+    whiteScreen = true;
+    document.getElementById('white-overlay').style.display = 'block';
+  };
+
+  window.recoverContainer = function() {
+    frozen = false;
+    whiteScreen = false;
+    document.getElementById('white-overlay').style.display = 'none';
+    document.getElementById('state-badge').textContent = 'ACTIVE';
+    document.getElementById('state-badge').style.color = '#2EE59D';
+    document.getElementById('state-badge').style.borderColor = 'rgba(46, 229, 157, 0.4)';
+    addLog('Container recovered cleanly');
+    notifyHeartbeat();
+  };
+
+  addLog('Session restored from isolated storage');
+  renderUI();
+
+  function drawScene(t) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.42, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+    if (themeArt === 'idle') {
+      grad.addColorStop(0, '#0D2F45');
+      grad.addColorStop(0.55, '#0F1A24');
+      grad.addColorStop(1, '#080C10');
+    } else {
+      grad.addColorStop(0, '#0E3B2A');
+      grad.addColorStop(0.55, '#0E1920');
+      grad.addColorStop(1, '#080B10');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle ops grid
+    ctx.strokeStyle = themeArt === 'idle' ? 'rgba(56,189,248,0.10)' : 'rgba(46,229,157,0.09)';
+    ctx.lineWidth = 1;
+    const step = 42;
+    const shift = (t * 0.015) % step;
+    for (let x = 0; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = shift; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Orbiting telemetry rings
+    const cx = w * 0.5;
+    const cy = h * 0.48;
+    const baseR = Math.min(w, h) * 0.22;
+    for (let i = 0; i < 3; i++) {
+      const r = baseR + i * 26;
+      const angle = t * 0.0007 * (i % 2 === 0 ? 1 : -0.75) + i * 1.4;
+      ctx.beginPath();
+      ctx.strokeStyle = i === 1 ? 'rgba(56,189,248,0.45)' : 'rgba(46,229,157,0.42)';
+      ctx.lineWidth = i === 0 ? 3 : 1.5;
+      ctx.arc(cx, cy, r, angle, angle + Math.PI * 1.25);
+      ctx.stroke();
+    }
+
+    // Core pulse orb
+    const pulse = 1 + Math.sin(t * 0.003) * 0.08;
+    const orbGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseR * 0.55 * pulse);
+    orbGrad.addColorStop(0, themeArt === 'idle' ? 'rgba(56,189,248,0.6)' : 'rgba(46,229,157,0.65)');
+    orbGrad.addColorStop(1, 'rgba(11,15,20,0)');
+    ctx.fillStyle = orbGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * 0.55 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floating particles
+    particles.forEach((p, idx) => {
+      p.y -= p.s * 0.012 * state.boost;
+      if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+      const px = p.x * w + Math.sin(t * 0.001 + idx) * 8;
+      const py = p.y * h;
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function loop(now) {
+    const dt = now - lastFrameTime;
+    lastFrameTime = now;
+    if (!frozen && !whiteScreen) {
+      drawScene(now);
+      frameCount++;
+      tickAccum += dt;
+      hbAccum += dt;
+      if (tickAccum >= 1000) {
+        currentFps = Math.min(60, Math.max(24, Math.round(frameCount * 1000 / tickAccum)));
+        frameCount = 0;
+        tickAccum = 0;
+        state.cycles += state.boost;
+        if (Math.random() > 0.35) state.shards += state.boost;
+        persist();
+        renderUI();
+        document.getElementById('hb-time').textContent = 'hb: ' + new Date().toTimeString().slice(0, 8);
+      }
+      if (hbAccum >= 2500) {
+        hbAccum = 0;
+        notifyHeartbeat();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  setTimeout(notifyHeartbeat, 400);
+</script>
+</body>
+</html>
